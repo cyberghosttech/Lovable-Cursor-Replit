@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flower Hut | Modern 3D Bouquet Builder</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap');
+
+        :root {
+            --primary: #ff4d6d; /* Modern Vibrant Pink */
+            --secondary: #2ec4b6; /* Fresh Green/Teal */
+            --dark: #1a1a1a;
+            --light: #f8f9fa;
+            --glass: rgba(255, 255, 255, 0.85);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden;
+            background-color: var(--light);
+            color: var(--dark);
+        }
+
+        /* Canvas Container */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* UI Overlay */
+        .ui-layer {
+            position: relative;
+            z-index: 2;
+            pointer-events: none; /* Let clicks pass through to canvas where needed */
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            pointer-events: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--dark);
+            margin-left: 2rem;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        /* Main Content Area */
+        .main-content {
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding-left: 5%;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .text-panel {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 3rem;
+            border-radius: 20px;
+            max-width: 500px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            transform: translateX(-50px);
+            opacity: 0;
+            animation: slideIn 1s ease forwards 0.5s;
+        }
+
+        h1 {
+            font-size: 3rem;
+            line-height: 1.1;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, var(--primary), #ff8fa3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p {
+            color: #666;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        /* Controls Panel */
+        .controls-panel {
+            pointer-events: auto;
+            position: absolute;
+            right: 5%;
+            bottom: 10%;
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 300px;
+            transform: translateY(50px);
+            opacity: 0;
+            animation: slideUp 1s ease forwards 0.8s;
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--dark);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #eee;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.85rem;
+        }
+
+        .option-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: scale(1.05);
+        }
+
+        .price-tag {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--dark);
+            text-align: right;
+            margin-top: 1rem;
+            border-top: 1px solid #eee;
+            padding-top: 1rem;
+        }
+
+        .cta-btn {
+            display: block;
+            width: 100%;
+            background: var(--dark);
+            color: white;
+            text-align: center;
+            padding: 1rem;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 1rem;
+            transition: background 0.3s;
+        }
+
+        .cta-btn:hover {
+            background: var(--primary);
+        }
+
+        /* Animations */
+        @keyframes slideIn {
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideUp {
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .ui-layer { padding: 1rem; }
+            header { padding: 0.8rem 1.5rem; }
+            .nav-links { display: none; }
+            .main-content { justify-content: center; padding: 0; margin-top: 2rem; }
+            .text-panel { padding: 1.5rem; text-align: center; }
+            h1 { font-size: 2rem; }
+            .controls-panel { 
+                position: relative; 
+                right: auto; 
+                bottom: auto; 
+                width: 100%; 
+                margin-top: 1rem;
+                transform: none;
+                opacity: 1;
+                animation: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Layer -->
+    <div class="ui-layer">
+        <header>
+            <div class="logo">Flower Hut</div>
+            <nav class="nav-links">
+                <a href="#">Home</a>
+                <a href="#">Services</a>
+                <a href="#">Weddings</a>
+                <a href="#">Contact</a>
+            </nav>
+        </header>
+
+        <div class="main-content">
+            <div class="text-panel">
+                <h1>Design Your<br>Perfect Gift</h1>
+                <p>Create a custom 3D bouquet for your loved ones in Pakistan. Select flowers, add gifts, and see the magic come to life instantly.</p>
+                <p><strong>Delivery available in Karachi, Lahore & Islamabad.</strong></p>
+            </div>
+        </div>
+
+        <div class="controls-panel">
+            <div class="control-group">
+                <label>Select Flowers</label>
+                <div class="btn-group">
+                    <button class="option-btn active" data-type="rose" data-price="1500">Red Rose</button>
+                    <button class="option-btn" data-type="tulip" data-price="1800">Tulip</button>
+                    <button class="option-btn" data-type="lily" data-price="2000">Lily</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Add Extras</label>
+                <div class="btn-group">
+                    <button class="option-btn" data-type="box" data-price="500">Gift Box</button>
+                    <button class="option-btn" data-type="choco" data-price="1200">Chocolates</button>
+                </div>
+            </div>
+
+            <div class="price-tag">
+                PKR <span id="total-price">1500</span>
+            </div>
+            
+            <a href="https://flowerhubpak.com/" target="_blank" class="cta-btn">Order Now</a>
+        </div>
+    </div>
+
+    <script>
+        // --- THREE.JS SETUP ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xf8f9fa);
+        // Add some fog for depth
+        scene.fog = new THREE.Fog(0xf8f9fa, 10, 50);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 2, 8);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // --- LIGHTING ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(5, 10, 7);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        const spotLight = new THREE.SpotLight(0xff4d6d, 0.5);
+        spotLight.position.set(-5, 5, 5);
+        scene.add(spotLight);
+
+        // --- GROUPS ---
+        const bouquetGroup = new THREE.Group();
+        scene.add(bouquetGroup);
+
+        const extrasGroup = new THREE.Group();
+        scene.add(extrasGroup);
+
+        // --- MATERIALS ---
+        const stemMaterial = new THREE.MeshStandardMaterial({ color: 0x2ec4b6, roughness: 0.6 });
+        const leafMaterial = new THREE.MeshStandardMaterial({ color: 0x27ae60, roughness: 0.8 });
+        
+        // Flower Materials
+        const roseMaterial = new THREE.MeshStandardMaterial({ color: 0xff4d6d, roughness: 0.3, metalness: 0.1 });
+        const tulipMaterial = new THREE.MeshStandardMaterial({ color: 0xff9f43, roughness: 0.3 });
+        const lilyMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+        
+        // Extra Materials
+        const boxMaterial = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.1 });
+        const ribbonMaterial = new THREE.MeshStandardMaterial({ color: 0xff4d6d, roughness: 0.1 });
+        const chocoMaterial = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.4 });
+
+        let currentFlowerType = 'rose';
+        let hasBox = false;
+        let hasChoco = false;
+        let basePrice = 1500;
+        let currentPrice = 1500;
+
+        // --- GEOMETRY BUILDERS ---
+
+        function createStem(height) {
+            const geometry = new THREE.CylinderGeometry(0.05, 0.08, height, 8);
+            const mesh = new THREE.Mesh(geometry, stemMaterial);
+            mesh.castShadow = true;
+            return mesh;
+        }
+
+        function createLeaf() {
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0);
+            shape.quadraticCurveTo(0.5, 0.5, 0, 1.5);
+            shape.quadraticCurveTo(-0.5, 0.5, 0, 0);
+            
+            const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false });
+            const mesh = new THREE.Mesh(geometry, leafMaterial);
+            mesh.rotation.x = Math.PI / 2;
+            return mesh;
+        }
+
+        function createRoseHead() {
+            const geometry = new THREE.SphereGeometry(0.4, 16, 16);
+            // Deform sphere slightly to look like a rose bud
+            const mesh = new THREE.Mesh(geometry, roseMaterial);
+            mesh.scale.y = 1.2;
+            mesh.castShadow = true;
+            return mesh;
+        }
+
+        function createTulipHead() {
+            const geometry = new THREE.CapsuleGeometry(0.3, 0.6, 4, 8);
+            const mesh = new THREE.Mesh(geometry, tulipMaterial);
+            mesh.rotation.z = Math.PI / 6;
+            mesh.castShadow = true;
+            return mesh;
+        }
+
+        function createLilyHead() {
+            const group = new THREE.Group();
+            const petalGeo = new THREE.SphereGeometry(0.3, 8, 8);
+            
+            for(let i=0; i<5; i++) {
+                const petal = new THREE.Mesh(petalGeo, lilyMaterial);
+                petal.position.y = 0.2;
+                petal.rotation.z = (i * Math.PI * 2) / 5;
+                petal.rotation.x = Math.PI / 4;
+                petal.scale.set(1, 1.5, 0.2);
+                petal.castShadow = true;
+                group.add(petal);
+            }
+            return group;
+        }
+
+        function createGiftBox() {
+            const group = new THREE.Group();
+            const boxGeo = new THREE.BoxGeometry(1.2, 0.8, 1.2);
+            const box = new THREE.Mesh(boxGeo, boxMaterial);
+            box.castShadow = true;
+            box.position.y = 0.4;
+            
+            const ribbonGeo = new THREE.TorusGeometry(0.7, 0.05, 8, 20);
+            const ribbonH = new THREE.Mesh(ribbonGeo, ribbonMaterial);
+            ribbonH.rotation.x = Math.PI / 2;
+            ribbonH.position.y = 0.41;
+            
+            const ribbonV = new THREE.Mesh(ribbonGeo, ribbonMaterial);
+            ribbonV.position.y = 0.41;
+
+            group.add(box, ribbonH, ribbonV);
+            return group;
+        }
+
+        function createChocolates() {
+            const group = new THREE.Group();
+            const trayGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.1, 16);
+            const tray = new THREE.Mesh(trayGeo, new THREE.MeshStandardMaterial({color: 0xd35400}));
+            
+            for(let i=0; i<6; i++) {
+                const chocoGeo = new THREE.SphereGeometry(0.15, 8, 8);
+                const choco = new THREE.Mesh(chocoGeo, chocoMaterial);
+                const angle = (i / 6) * Math.PI * 2;
+                choco.position.set(Math.cos(angle)*0.3, 0.15, Math.sin(angle)*0.3);
+                group.add(choco);
+            }
+            group.add(tray);
+            group.position.y = -0.5;
+            group.rotation.x = 0.2;
+            return group;
+        }
+
+        // --- SCENE COMPOSITION ---
+
+        function buildBouquet() {
+            // Clear existing
+            while(bouquetGroup.children.length > 0){ 
+                bouquetGroup.remove(bouquetGroup.children[0]); 
+            }
+
+            // Create a cluster of 3 stems
+            const positions = [
+                { x: 0, y: 0, z: 0, rotY: 0 },
+                { x: 0.3, y: -0.2, z: 0.2, rotY: 0.5 },
+                { x: -0.3, y: -0.2, z: 0.2, rotY: -0.5 }
+            ];
+
+            positions.forEach(pos => {
+                const stem = createStem(3);
+                stem.position.set(pos.x, pos.y, pos.z);
+                stem.rotation.y = pos.rotY;
+                stem.rotation.x = 0.1;
+                bouquetGroup.add(stem);
+
+                // Add Leaf
+                const leaf = createLeaf();
+                leaf.position.set(pos.x, -0.5, pos.z);
+                leaf.rotation.y = pos.rotY + Math.PI/2;
+                bouquetGroup.add(leaf);
+
+                // Add Flower Head
+                let head;
+                if(currentFlowerType === 'rose') head = createRoseHead();
+                else if(currentFlowerType === 'tulip') head = createTulipHead();
+                else if(currentFlowerType === 'lily') head = createLilyHead();
+
+                if(head) {
+                    head.position.set(pos.x, 1.2, pos.z);
+                    head.rotation.y = pos.rotY;
+                    bouquetGroup.add(head);
+                }
+            });
+
+            // Wrap paper effect (Cone)
+            const wrapGeo = new THREE.ConeGeometry(1.5, 3, 4);
+            const wrapMat = new THREE.MeshStandardMaterial({ 
+                color: 0xeeeeee, 
+                roughness: 0.8, 
+                transparent: true, 
+                opacity: 0.9,
+                side: THREE.DoubleSide
+            });
+            const wrap = new THREE.Mesh(wrapGeo, wrapMat);
+            wrap.position.y = -0.5;
+            wrap.rotation.y = Math.PI / 4;
+            bouquetGroup.add(wrap);
+        }
+
+        function updateExtras() {
+            while(extrasGroup.children.length > 0){ 
+                extrasGroup.remove(extrasGroup.children[0]); 
+            }
+
+            if(hasBox) {
+                const box = createGiftBox();
+                box.position.set(1.5, 0, 0);
+                extrasGroup.add(box);
+            }
+
+            if(hasChoco) {
+                const choco = createChocolates();
+                choco.position.set(-1.5, 0, 0.5);
+                extrasGroup.add(choco);
+            }
+        }
+
+        // Initialize Scene
+        buildBouquet();
+        updateExtras();
+
+        // --- ANIMATION LOOP ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const time = clock.getElapsedTime();
+
+            // Gentle floating animation for the bouquet
+            bouquetGroup.position.y = Math.sin(time * 0.5) * 0.1;
+            bouquetGroup.rotation.y = Math.sin(time * 0.2) * 0.1;
+
+            // Rotate extras slightly differently
+            extrasGroup.rotation.y = Math.sin(time * 0.3 + 1) * 0.05;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- INTERACTIVITY ---
+
+        // Mouse Move Parallax
+        document.addEventListener('mousemove', (e) => {
+            const mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            const mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+
+            gsap.to(bouquetGroup.rotation, {
+                x: mouseY * 0.2,
+                y: mouseX * 0.2,
+                duration: 1
+            });
+        });
+
+        // Button Logic
+        const buttons = document.querySelectorAll('.option-btn');
+        const priceDisplay = document.getElementById('total-price');
+
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const type = btn.dataset.type;
+                const price = parseInt(btn.dataset.price);
+
+                // Handle Flower Selection (Radio behavior)
+                if(['rose', 'tulip', 'lily'].includes(type)) {
+                    // Remove active class from other flowers
+                    document.querySelectorAll('[data-type="rose"], [data-type="tulip"], [data-type="lily"]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    
+                    currentFlowerType = type;
+                    // Reset base price logic roughly
+                    basePrice = price;
+                    
+                    buildBouquet();
+                } 
+                // Handle Extras (Toggle behavior)
+                else if (type === 'box') {
+                    hasBox = !hasBox;
+                    btn.classList.toggle('active');
+                    updateExtras();
+                }
+                else if (type === 'choco') {
+                    hasChoco = !hasChoco;
+                    btn.classList.toggle('active');
+                    updateExtras();
+                }
+
+                // Calculate Total
+                let total = basePrice;
+                if(hasBox) total += 500;
+                if(hasChoco) total += 1200;
+
+                // Animate Price Number
+                gsap.to({ val: currentPrice }, {
+                    val: total,
+                    duration: 0.5,
+                    onUpdate: function() {
+                        priceDisplay.textContent = Math.round(this.targets()[0].val);
+                    },
+                    onStart: function() {
+                        currentPrice = total;
+                    }
+                });
+            });
+        });
+
+        // Resize Handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+    </script>
+</body>
+</html>
+</file_text>
